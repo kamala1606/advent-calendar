@@ -227,6 +227,28 @@
       font: .78rem/1.4 Arial, sans-serif;
     }
 
+    .reset-progress {
+      flex: 0 0 auto;
+      padding: 6px 10px;
+      border: 1px solid #d6d9cd;
+      border-radius: 99px;
+      color: var(--pine);
+      background: transparent;
+      font: inherit;
+      cursor: pointer;
+      transition: background .2s, transform .2s;
+    }
+
+    .reset-progress:hover:not(:disabled) {
+      transform: translateY(-1px);
+      background: #f4f3e8;
+    }
+
+    .reset-progress:disabled {
+      opacity: .48;
+      cursor: not-allowed;
+    }
+
     .progress-track {
       flex: 1;
       height: 7px;
@@ -528,6 +550,17 @@
       .topline { font-size: .62rem; }
     }
 
+    @media (max-width: 480px) {
+      .progress-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 9px 12px;
+      }
+
+      .progress-track { grid-row: 2; }
+      .reset-progress { grid-column: 2; grid-row: 2; }
+    }
+
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
         scroll-behavior: auto !important;
@@ -566,6 +599,7 @@
           <div class="progress-fill" id="progress-fill"></div>
         </div>
         <span id="progress-count">0/24</span>
+        <button class="reset-progress" id="reset-progress" type="button" disabled>Reiniciar casillas</button>
       </div>
 
       <div class="door-grid" id="door-grid" aria-label="Calendario de Adviento, días del 1 al 24"></div>
@@ -647,6 +681,7 @@
         count === 0 ? "Aún quedan 24 sorpresas" : `Has descubierto ${count} de 24 sorpresas`;
       document.querySelector("#progress-fill").style.width = `${count / 24 * 100}%`;
       document.querySelector("#progress-track").setAttribute("aria-valuenow", count);
+      document.querySelector("#reset-progress").disabled = count === 0;
     }
 
     function doorLabel(day, isOpened) {
@@ -718,6 +753,26 @@
       door.querySelector(".door-symbol").textContent = "♥";
     });
     updateProgress();
+
+    document.querySelector("#reset-progress").addEventListener("click", () => {
+      if (!opened.size) return;
+      if (!window.confirm("¿Reiniciar las casillas abiertas y el progreso del calendario?")) return;
+      try {
+        localStorage.removeItem(storageKey);
+      } catch (error) {
+        console.warn("No se pudo borrar el progreso guardado del calendario.", error);
+        return;
+      }
+
+      opened.clear();
+      grid.querySelectorAll(".door.is-opened").forEach(door => {
+        const day = Number(door.dataset.day);
+        door.classList.remove("is-opened");
+        door.setAttribute("aria-label", doorLabel(day, false));
+        door.querySelector(".door-symbol").textContent = surprises[day - 1].icon;
+      });
+      updateProgress();
+    });
 
     document.querySelector("#close-dialog").addEventListener("click", () => dialog.close());
     dialog.addEventListener("click", event => {
